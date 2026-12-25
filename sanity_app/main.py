@@ -75,6 +75,3 @@ app.include_router(phase3_router, dependencies=[Depends(current_user)])
 
 from .routers.governance import router as governance_router
 app.include_router(governance_router, dependencies=[Depends(current_user)])
-
-from .routers.auth import router as auth_router
-app.include_router(auth_router)
