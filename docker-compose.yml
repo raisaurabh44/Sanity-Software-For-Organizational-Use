@@ -1,0 +1,51 @@
+services:
+  database:
+    image: postgres:16-alpine
+    container_name: sanity-database
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sanity_software
+      POSTGRES_USER: sanity_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-local-password}
+    volumes:
+      - sanity_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sanity_user -d sanity_software"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sanity-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://sanity_user:${POSTGRES_PASSWORD:-change-this-local-password}@database:5432/sanity_software
+      ARTIFACT_DIR: /app/artifacts
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - sanity_artifacts:/app/artifacts
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: sanity-frontend
+    restart: unless-stopped
+    environment:
+      DASHBOARD_API_URL: http://api:8000
+      FRONTEND_URL: http://localhost:8501
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      - api
+
+volumes:
+  sanity_postgres_data:
+  sanity_artifacts:
