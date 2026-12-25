@@ -70,3 +70,53 @@ def run_app(application_id:int,x:RunIn,db:Session=Depends(get_db)):
  for s in ss:
   r=_run_suite(s,x.build_version,db); ids.append(r['run_id']); results.extend(r['results'])
  return {'application_id':app.id,'application_name':app.name,'build_version':x.build_version,'run_ids':ids,**calculate_decisions(results),'results':results}
+
+
+class DeleteApplicationDataIn(BaseModel):
+    confirmation: str = Field(min_length=1, max_length=100)
+
+@router.delete('/applications/{application_id}/testing-data')
+def delete_application_testing_data(application_id:int, x:DeleteApplicationDataIn, db:Session=Depends(get_db)):
+    """Delete one application's functional-testing data only; governance records are never deleted."""
+    app=db.query(models.Application).filter_by(id=application_id).first()
+    if not app:
+        raise HTTPException(404,'Application not found')
+    if x.confirmation != f"DELETE TEST DATA FOR {app.name}":
+        raise HTTPException(400,'Confirmation text does not match')
+
+    # Preserve governance cases and their application links. If any exist, refuse deletion.
+    governance_links=db.query(models.GovernanceCase).filter_by(application_id=application_id).count()
+    if governance_links:
+        raise HTTPException(409,'Deletion blocked: governance cases are linked to this application. Governance data was not changed.')
+
+    suite_ids=[r[0] for r in db.query(models.TestSuite.id).filter_by(application_id=application_id).all()]
+    case_ids=[]
+    if suite_ids:
+        case_ids=[r[0] for r in db.query(models.TestCase.id).filter(models.TestCase.suite_id.in_(suite_ids)).all()]
+    run_ids=[r[0] for r in db.query(models.TestRun.id).filter_by(application_id=application_id).all()]
+
+    counts={}
+    try:
+        if run_ids:
+            counts['test_results']=db.query(models.TestResult).filter(models.TestResult.run_id.in_(run_ids)).delete(synchronize_session=False)
+            counts['execution_logs']=db.query(models.ExecutionLog).filter(models.ExecutionLog.run_id.in_(run_ids)).delete(synchronize_session=False)
+        if case_ids:
+            # Also remove results linked to these cases, even if attached to an older run.
+            counts['test_results_for_cases']=db.query(models.TestResult).filter(models.TestResult.test_case_id.in_(case_ids)).delete(synchronize_session=False)
+            counts['test_steps']=db.query(models.TestStep).filter(models.TestStep.test_case_id.in_(case_ids)).delete(synchronize_session=False)
+            counts['test_cases']=db.query(models.TestCase).filter(models.TestCase.id.in_(case_ids)).delete(synchronize_session=False)
+        if suite_ids:
+            counts['test_generations']=db.query(models.TestGeneration).filter(
+                (models.TestGeneration.application_id==application_id) |
+                (models.TestGeneration.suite_id.in_(suite_ids))
+            ).delete(synchronize_session=False)
+            counts['test_suites']=db.query(models.TestSuite).filter(models.TestSuite.id.in_(suite_ids)).delete(synchronize_session=False)
+        counts['build_comparisons']=db.query(models.BuildComparison).filter_by(application_id=application_id).delete(synchronize_session=False)
+        counts['test_runs']=db.query(models.TestRun).filter_by(application_id=application_id).delete(synchronize_session=False)
+        counts['builds']=db.query(models.Build).filter_by(application_id=application_id).delete(synchronize_session=False)
+        counts['application']=db.query(models.Application).filter_by(id=application_id).delete(synchronize_session=False)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(500,'Deletion failed; transaction rolled back.')
+    return {'status':'deleted','application_id':application_id,'application_name':app.name,'deleted_records':counts,'governance_records_preserved':True}
