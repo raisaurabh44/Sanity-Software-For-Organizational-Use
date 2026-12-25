@@ -1,4 +1,4 @@
-"""Password + stage-scoped TOTP + signed short-lived bearer sessions."""
+"""Password authentication + signed short-lived bearer sessions."""
 import base64, hashlib, hmac, json, os, secrets, struct, time
 from datetime import datetime, timezone
 from fastapi import Depends, HTTPException
@@ -57,7 +57,7 @@ def issue_token(user: models.GovernanceUser) -> str:
     return body+'.'+sig
 
 def current_user(creds: HTTPAuthorizationCredentials|None=Depends(BEARER), db: Session=Depends(get_db)):
-    if not creds: raise HTTPException(401,"Sign in with password and current authenticator code")
+    if not creds: raise HTTPException(401,"Sign in with username and password")
     try:
         body,sig=creds.credentials.split('.',1)
         expected=_b64(hmac.new(TOKEN_SECRET.encode(),body.encode(),hashlib.sha256).digest())
