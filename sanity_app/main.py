@@ -8,14 +8,14 @@ from .security import current_user
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="Sanity Go/No-Go API",
+    title="Saurabh Pvt Ltd API",
     description="Application registry and functional test orchestration for Phases 2 and 3",
     version="0.2.0",
 )
 
 @app.get("/health")
 def health():
-    return {"status": "healthy", "service": "Sanity Go/No-Go API"}
+    return {"status": "healthy", "service": "Saurabh Pvt Ltd API"}
 
 @app.post("/applications", response_model=schemas.ApplicationOut)
 def create_application(payload: schemas.ApplicationCreate, db: Session = Depends(get_db), user: models.GovernanceUser = Depends(current_user)):
