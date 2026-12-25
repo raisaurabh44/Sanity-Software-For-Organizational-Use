@@ -41,26 +41,35 @@ def initialize_demo():
     return app,suite
 
 st.warning("This deployment currently has authentication disabled. Use demonstration data only.")
-try:
-    app,suite=initialize_demo()
-    st.session_state["saurabh_app_id"]=app["id"]
-    st.session_state["saurabh_suite_id"]=suite["id"]
-    st.caption(f"Demo application and test suite are initialized (Application #{app['id']}, Suite #{suite['id']}).")
-    prior_runs=[x for x in get("/runs") if x.get("application_id")==app["id"]]
-    if not prior_runs:
-        with st.spinner("Running the initial Saurabh Pvt Ltd frontend and backend checks..."):
-            first_report=post(f"/phase2/suites/{suite['id']}/run",{"build_version":"saurabh-demo-1.0.0"})
-            st.session_state["saurabh_latest_report"]=first_report
-except Exception as e:
-    st.error(f"Could not initialize or run the demonstration test pack: {e}")
-    st.stop()
-
-apps=get("/applications")
 matching=[x for x in apps if x["name"]=="Saurabh Pvt Ltd"]
 if not matching:
-    st.error("Saurabh Pvt Ltd application could not be loaded.")
+    st.info("The Saurabh Pvt Ltd test application is not initialized. It may have been cleared.")
+    if st.button("Initialize Demo Test Pack"):
+        try:
+            with st.spinner("Creating the demo application and test cases..."):
+                initialize_demo()
+            st.rerun()
+        except Exception as e:
+            st.error(f"Initialization failed: {e}")
     st.stop()
+
 app=matching[0]
+suites=get(f"/phase2/suites?application_id={app['id']}")
+suite=next((x for x in suites if x["name"]=="Saurabh Pvt Ltd Website & API Sanity"),suites[0] if suites else None)
+if suite is None:
+    st.info("The application exists but has no test suite.")
+    if st.button("Recreate Demo Test Pack"):
+        try:
+            with st.spinner("Creating the demo suite and test cases..."):
+                initialize_demo()
+            st.rerun()
+        except Exception as e:
+            st.error(f"Initialization failed: {e}")
+    st.stop()
+
+st.session_state["saurabh_app_id"]=app["id"]
+st.session_state["saurabh_suite_id"]=suite["id"]
+st.caption(f"Application #{app['id']}, Suite #{suite['id']}.")
 st.markdown("---")
 m1,m2,m3=st.columns(3)
 m1.metric("Company",app["name"]); m2.metric("Environment",app["environment"]); m3.metric("Application ID",app["id"])
@@ -73,7 +82,7 @@ if not suites:
     st.stop()
 suite=next((x for x in suites if x["name"]=="Saurabh Pvt Ltd Website & API Sanity"),suites[0])
 cases=get(f"/phase2/cases?suite_id={suite['id']}")
-tabs=st.tabs(["Test Cases","Run Tests & Results","Execution History"])
+tabs=st.tabs(["Test Cases","Run Tests & Results","Execution History","Data Administration"])
 with tabs[0]:
     st.subheader("Configured test cases")
     st.write(f"**Suite:** {suite['name']}  |  **Module:** {suite['module_name']}")
@@ -137,3 +146,23 @@ with tabs[2]:
             st.download_button("Download saved run JSON",data=__import__("json").dumps(detail,indent=2,default=str),file_name=f"saurabh_pvt_ltd_run_{selected}.json",mime="application/json")
         else: st.info("No executions recorded yet. Run the test cases to populate this history.")
     except Exception as e: st.error(f"Could not load execution history: {e}")
+
+with tabs[3]:
+    st.subheader("Delete Functional Testing Data")
+    st.warning("This permanently deletes this application's test suites, cases, steps, test results, run history, execution logs, builds, comparisons and application record. Governance cases are preserved; deletion is blocked if a governance case is linked.")
+    st.write("Application:", f"{app['name']} (ID {app['id']})")
+    confirmation=st.text_input("Type the exact confirmation text to enable deletion",placeholder=f"DELETE TEST DATA FOR {app['name']}")
+    expected=f"DELETE TEST DATA FOR {app['name']}"
+    if st.button("Permanently Delete Testing Data",type="primary",disabled=(confirmation!=expected)):
+        try:
+            response=requests.delete(API+f"/phase2/applications/{app['id']}/testing-data",json={"confirmation":confirmation},timeout=60)
+            if response.status_code>=400:
+                st.error(f"Deletion not completed: {response.json().get('detail',response.text)}")
+            else:
+                result=response.json()
+                st.success("Functional Testing data deleted successfully.")
+                st.json(result)
+                st.session_state.pop("saurabh_latest_report",None)
+                st.rerun()
+        except Exception as e:
+            st.error(f"Deletion request failed: {e}")
