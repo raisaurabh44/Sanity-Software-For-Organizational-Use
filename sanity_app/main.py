@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from .database import Base, engine, get_db
 from . import models, schemas
+from .security import current_user
 
 Base.metadata.create_all(bind=engine)
 
@@ -17,7 +18,7 @@ def health():
     return {"status": "healthy", "service": "Sanity Go/No-Go API"}
 
 @app.post("/applications", response_model=schemas.ApplicationOut)
-def create_application(payload: schemas.ApplicationCreate, db: Session = Depends(get_db)):
+def create_application(payload: schemas.ApplicationCreate, db: Session = Depends(get_db), user: models.GovernanceUser = Depends(current_user)):
     item = models.Application(
         name=payload.name,
         base_url=str(payload.base_url),
@@ -31,12 +32,12 @@ def create_application(payload: schemas.ApplicationCreate, db: Session = Depends
     return item
 
 @app.get("/applications", response_model=list[schemas.ApplicationOut])
-def list_applications(db: Session = Depends(get_db)):
+def list_applications(db: Session = Depends(get_db), user: models.GovernanceUser = Depends(current_user)):
     return db.query(models.Application).order_by(models.Application.name).all()
 
 # Shared run history is retained for Phase 2 functional and Phase 3 regression runs.
 @app.get("/runs")
-def list_runs(limit: int = 50, db: Session = Depends(get_db)):
+def list_runs(limit: int = 50, db: Session = Depends(get_db), user: models.GovernanceUser = Depends(current_user)):
     limit = max(1, min(limit, 200))
     runs = db.query(models.TestRun).order_by(desc(models.TestRun.id)).limit(limit).all()
     return [{
@@ -49,7 +50,7 @@ def list_runs(limit: int = 50, db: Session = Depends(get_db)):
     } for r in runs]
 
 @app.get("/runs/{run_id}")
-def run_detail(run_id: int, db: Session = Depends(get_db)):
+def run_detail(run_id: int, db: Session = Depends(get_db), user: models.GovernanceUser = Depends(current_user)):
     run = db.query(models.TestRun).filter(models.TestRun.id == run_id).first()
     if not run:
         raise HTTPException(status_code=404, detail="Run not found")
@@ -68,12 +69,12 @@ def run_detail(run_id: int, db: Session = Depends(get_db)):
     }
 
 from .routers.phase2 import router as phase2_router
-app.include_router(phase2_router)
+app.include_router(phase2_router, dependencies=[Depends(current_user)])
 from .routers.phase3 import router as phase3_router
-app.include_router(phase3_router)
+app.include_router(phase3_router, dependencies=[Depends(current_user)])
 
 from .routers.governance import router as governance_router
-app.include_router(governance_router)
+app.include_router(governance_router, dependencies=[Depends(current_user)])
 
 from .routers.auth import router as auth_router
 app.include_router(auth_router)
