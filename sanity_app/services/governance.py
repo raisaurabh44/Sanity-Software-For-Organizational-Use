@@ -30,7 +30,7 @@ def stage_gate(case, stage_name):
 
 
 def evaluate_rule_engine(rule_payload):
-    """Generic configurable BRF-style rules; no proprietary Laxium integration implied."""
+    """Generic configurable business rules for Saurabh Pvt Ltd."""
     rules = (rule_payload or {}).get("rules", [])
     if not rules:
         return {"decision": "REVIEW_REQUIRED", "matched": [], "failed": [],
