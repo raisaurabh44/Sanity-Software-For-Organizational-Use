@@ -1,8 +1,8 @@
 import os, json, requests, pandas as pd, streamlit as st
 from dotenv import load_dotenv
 load_dotenv(); API=os.getenv('DASHBOARD_API_URL','http://127.0.0.1:8000')
-st.set_page_config(page_title='Sanity Go/No-Go Phase 3', page_icon='🧠', layout='wide')
-st.title('🧠 Sanity Go/No-Go — Phase 3')
+st.set_page_config(page_title='Saurabh Pvt Ltd Phase 3', page_icon='🧠', layout='wide')
+st.title('🧠 Saurabh Pvt Ltd — Phase 3')
 st.caption('Regression selection • OpenAPI test generation • Build comparison • Failure diagnostics • Deployment gate')
 def get(path):
  r=requests.get(API+path,timeout=30); r.raise_for_status(); return r.json()
