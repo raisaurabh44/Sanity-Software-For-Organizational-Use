@@ -33,6 +33,19 @@ with tabs[1]:
   cid=labels[st.selectbox('Select case',list(labels))]
   c=get(f'/governance/cases/{cid}')
   st.metric('Overall status',c['overall_status']); st.write('Current stage:',c['current_stage'])
+  st.subheader('Automatic validation — all seven stages')
+  try:
+   validation=get(f'/governance/cases/{cid}/validation')
+   st.metric('Overall automatic validation',validation['overall_validation'])
+   summary=[{'Stage':x['stage_name'],'Automatic checks':x['status'],'Stage status':x['stage_status'],'Human approval required':x['human_approval_required']} for x in validation['stages']]
+   st.dataframe(pd.DataFrame(summary),use_container_width=True,hide_index=True)
+   with st.expander('View detailed checklist for each stage',expanded=True):
+    for result in validation['stages']:
+     st.markdown(f"**{result['stage_name']} — {result['status']}**")
+     st.dataframe(pd.DataFrame(result['checks']),use_container_width=True,hide_index=True)
+     st.caption(result['note'])
+  except Exception as e:
+   st.error(f'Automatic validation unavailable: {e}')
   st.dataframe(pd.DataFrame(c['stages']),use_container_width=True,hide_index=True)
   stage=st.selectbox('Stage to update',[x['stage_name'] for x in c['stages']])
   with st.form('stage_update'):
