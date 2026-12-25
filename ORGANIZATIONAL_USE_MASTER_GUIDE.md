@@ -17,7 +17,7 @@ Internal Risk Audit -> External Inspector / Auditor Report -> Legal Obligation &
 
 Each stage requires its own assigned role or SUPER_ADMIN. Mandatory obligations and
 evidence gates must be completed before approval. The rule evaluator is a configurable
-BRF-style rules adapter; it is not a live Laxium BRF connector.
+Saurabh Pvt Ltd configurable rules module; external rule-system integrations are not included.
 
 ## Install
 See `PDF_2_VS_Code_Installation_and_Operation_Guide.pdf` and `README.md`.
