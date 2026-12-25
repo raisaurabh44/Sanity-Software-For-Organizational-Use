@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException
+import hmac, os
+from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
 from ..database import get_db
 from .. import models
@@ -39,3 +40,47 @@ def disable_admin(username: str, db: Session=Depends(get_db), actor: models.Gove
     if not user: raise HTTPException(404,'Administrator not found')
     if user.role=='SUPER_ADMIN': raise HTTPException(400,'Use a controlled break-glass process to disable a super administrator')
     user.is_active=False; db.commit(); return {'username':username,'is_active':False}
+
+
+@router.post('/bootstrap-super-admin')
+def bootstrap_super_admin(
+    payload: dict,
+    x_bootstrap_secret: str = Header(default=''),
+    db: Session = Depends(get_db),
+):
+    """One-time first-admin bootstrap. Remove BOOTSTRAP_ADMIN_SECRET after use."""
+    configured_secret = os.getenv('BOOTSTRAP_ADMIN_SECRET', '')
+    if len(configured_secret) < 32 or not hmac.compare_digest(x_bootstrap_secret, configured_secret):
+        raise HTTPException(404, 'Not found')
+    if db.query(models.GovernanceUser).filter_by(role='SUPER_ADMIN').first():
+        raise HTTPException(409, 'A SUPER_ADMIN already exists; bootstrap is permanently closed.')
+
+    username = str(payload.get('username', '')).strip()
+    password = str(payload.get('password', ''))
+    if not username or len(username) > 120:
+        raise HTTPException(400, 'Provide a username (maximum 120 characters).')
+    if db.query(models.GovernanceUser).filter_by(username=username).first():
+        raise HTTPException(409, 'Username already exists.')
+    try:
+        hashed = password_hash(password)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+    secret = new_totp_secret()
+    user = models.GovernanceUser(
+        username=username, password_hash=hashed, totp_secret=secret,
+        role='SUPER_ADMIN', is_active=True,
+    )
+    db.add(user)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(409, 'Administrator creation could not be completed. Check whether a SUPER_ADMIN already exists.')
+    return {
+        'username': username,
+        'role': 'SUPER_ADMIN',
+        'totp_secret': secret,
+        'provisioning_uri': f'otpauth://totp/Sanity%20Software:{username}?secret={secret}&issuer=Sanity%20Software&algorithm=SHA1&digits=6&period=30',
+        'warning': 'Save this secret securely. It is displayed only once. Remove BOOTSTRAP_ADMIN_SECRET from Render immediately after creation.',
+    }
