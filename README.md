@@ -1,6 +1,6 @@
-# Automated Functional Testing & GO/NO-GO Platform (Phases 2–3)
+# Saurabh Pvt Ltd — Software Quality & Test Management
 
-This package manages registered applications, module-level functional UI/API tests, regression selection, OpenAPI-based test generation, build comparison and rule-based failure diagnostics.
+Saurabh Pvt Ltd's software quality platform manages application registration, module-level functional UI/API tests, regression selection, OpenAPI-based test generation, build comparison and rule-based failure diagnostics.
 
 **The former Phase 1 smoke-test feature has been removed.** The package no longer contains the smoke runner, browser smoke checks, homepage/API health smoke execution, or the Phase 1 deployment smoke webhook. The application registry remains as the shared setup required by Phases 2 and 3.
 
@@ -92,7 +92,7 @@ streamlit run dashboard_governance.py
 ```
 
 ### Rule Engine integration boundary
-The included engine is a configurable, deterministic BRF-style rule evaluator. It is **not** a prebuilt connection to a proprietary “Laxium BRF” product. A real integration requires that system's approved API/SDK, authentication method, rule payload/response contract, and vendor permission. Until connected, use the built-in rule JSON and retain human review for unconfigured rules.
+The included engine is a generic configurable, deterministic rule evaluator. External rule-system integration requires an approved API or SDK, authentication method, documented request/response contract, and vendor permission. Until an integration is configured, use the built-in rule definitions and retain human review for unconfigured rules.
 
 ### Legal and audit boundary
 The software records obligations, evidence, review decisions and audit trails; it does not determine which laws apply or provide legal advice. Compliance owners must configure applicable legislation, regulator requirements, contracts, retention periods and approval authorities for each operating jurisdiction. External inspector/auditor reports must be uploaded to an approved document repository and referenced here; this version stores evidence references/metadata, not a legally certified digital-signature or immutable WORM archive. Enforce role-based access, identity verification, electronic-signature controls, retention, backups and tamper-evident logging before production use.
