@@ -4,28 +4,11 @@ load_dotenv(); API=os.getenv('DASHBOARD_API_URL','http://127.0.0.1:8000')
 st.set_page_config(page_title='Governance Workflow', page_icon='⚖️', layout='wide')
 st.title('⚖️ Governance, Risk, Audit & Legal Compliance')
 st.caption('Customer → Originating System → Rule Engine → Management → Internal Risk Audit → External Inspector/Auditor → Legal Closure')
-
-st.sidebar.subheader('Stage administrator sign-in')
-with st.sidebar.form('stage_admin_login'):
- username=st.text_input('Administrator username')
- password=st.text_input('Password',type='password')
- otp=st.text_input('Authenticator code (6 digits)',max_chars=6)
- submitted=st.form_submit_button('Sign in')
- if submitted:
-  try:
-   lr=requests.post(API+'/auth/login',json={'username':username,'password':password,'otp':otp},timeout=15); lr.raise_for_status()
-   st.session_state['gov_token']=lr.json()['access_token']; st.session_state['gov_user']=lr.json()['username']; st.session_state['gov_role']=lr.json()['role']; st.success('Signed in')
-  except Exception as e: st.error(f'Sign-in failed: {e}')
-if st.session_state.get('gov_token'):
- st.sidebar.success(f"Signed in: {st.session_state.get('gov_user')} ({st.session_state.get('gov_role')})")
- if st.sidebar.button('Sign out'):
-  st.session_state.pop('gov_token',None); st.session_state.pop('gov_user',None); st.session_state.pop('gov_role',None); st.rerun()
+st.warning('Authentication is currently disabled on this deployment. API actions are publicly accessible; use test data only.')
 def get(p):
  r=requests.get(API+p,timeout=30); r.raise_for_status(); return r.json()
 def post(p,b):
- token=st.session_state.get('gov_token')
- if not token: raise RuntimeError('Sign in with the administrator account for the relevant stage first.')
- r=requests.post(API+p,json=b,headers={'Authorization':f'Bearer {token}'},timeout=60); r.raise_for_status(); return r.json()
+ r=requests.post(API+p,json=b,timeout=60); r.raise_for_status(); return r.json()
 try: cases=get('/governance/cases')
 except Exception as e: st.error(f'Backend unavailable: {e}'); st.stop()
 tabs=st.tabs(['Create case','Case workflow','Legal obligations','Audit report'])
@@ -41,7 +24,7 @@ with tabs[0]:
   if st.form_submit_button('Create governance case',type='primary'):
    try:
     x=post('/governance/cases',{'reference':ref,'subject':subject,'customer_name':customer,'originating_system':origin,'created_by':creator,'description':desc})
-    st.success(f"Created case #{x['id']} — {x['reference']}")
+    st.success(f"Created case #{x['id']} — {x['reference']}"); st.rerun()
    except Exception as e: st.error(str(e))
 with tabs[1]:
  if not cases: st.info('No cases registered yet.')
@@ -53,7 +36,7 @@ with tabs[1]:
   st.dataframe(pd.DataFrame(c['stages']),use_container_width=True,hide_index=True)
   stage=st.selectbox('Stage to update',[x['stage_name'] for x in c['stages']])
   with st.form('stage_update'):
-   st.caption('Your authenticated administrator identity is recorded automatically.')
+   st.caption('The API records its configured service identity as the acting user.')
    status=st.selectbox('New status',['IN_PROGRESS','APPROVED','REJECTED','RETURNED'])
    notes=st.text_area('Decision notes / findings')
    evidence=st.text_input('Evidence reference (required for risk, external audit and legal approval)')
@@ -74,7 +57,6 @@ with tabs[2]:
    code=st.text_input('Legal / policy obligation code')
    description=st.text_area('Obligation description')
    jurisdiction=st.text_input('Jurisdiction / regulator')
-   st.caption('Your authenticated administrator identity is recorded automatically.')
    mandatory=st.checkbox('Mandatory',value=True)
    if st.form_submit_button('Add obligation'):
     try: post(f'/governance/cases/{cid}/obligations',{'stage_name':stage,'obligation_code':code,'description':description,'jurisdiction':jurisdiction,'mandatory':mandatory}); st.success('Obligation added.'); st.rerun()
