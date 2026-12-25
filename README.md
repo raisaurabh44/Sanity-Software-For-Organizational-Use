@@ -77,7 +77,7 @@ The separate Governance dashboard and API implement this controlled sequence:
 
 1. **User / Customer** – requestor, customer, purpose and reference are recorded.
 2. **Originating System** – source system owner validates the originating record and its traceability.
-3. **Rule Engine** – configurable BRF-style rules evaluate the case. Critical failure rejects; non-critical failures return a conditional result for accountable review; no configured rules means human review is required.
+3. **Rule Engine** – Saurabh Pvt Ltd configurable business rules evaluate the case. Critical failure rejects; non-critical failures return a conditional result for accountable review; no configured rules means human review is required.
 4. **Management System** – authorised management approval and documented rationale.
 5. **Internal Risk Audit** – risk findings, mitigations and evidence.
 6. **External Inspector / Auditor** – independent report reference, findings and evidence.
