@@ -30,8 +30,11 @@ def initialize_demo():
     cases=get(f"/phase2/cases?suite_id={suite['id']}")
     existing={x["name"] for x in cases}
     templates=[
-      {"name":"Verify Saurabh Pvt Ltd frontend is reachable","url":FRONTEND_URL},
-      {"name":"Verify Saurabh Pvt Ltd backend health endpoint","url":API+"/health","expect_json":{"json_path":"status","expected":"healthy"}}
+      {"name":"Verify homepage loads","url":FRONTEND_URL},
+      {"name":"Verify Dashboard page loads","url":FRONTEND_URL+"/dashboard"},
+      {"name":"Verify Governance Workflow page loads","url":FRONTEND_URL+"/Governance_Workflow"},
+      {"name":"Verify Functional Testing page loads","url":FRONTEND_URL+"/Functional_Testing"},
+      {"name":"Verify Regression Intelligence page loads","url":FRONTEND_URL+"/Regression_Intelligence"}
     ]
     for item in templates:
         if item["name"] in existing: continue
