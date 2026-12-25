@@ -1,12 +1,12 @@
 from datetime import datetime, timezone
 from typing import Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, Header
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from ..database import get_db
 from .. import models
-from ..config import ARTIFACT_DIR, WEBHOOK_TOKEN
+from ..config import ARTIFACT_DIR
 from ..services.phase2_runner import run_python, run_api, run_visual
 from ..services.decision_engine import calculate_decisions
 from ..services.phase3_intelligence import select_regression_cases, analyze_failure, compare_result_sets
@@ -128,10 +128,7 @@ def run_regression(application_id: int, payload: RegressionRequest, db: Session 
     return _run_selected(app, payload.build_version, selected, reasons, db)
 
 @router.post("/deployment/{application_id}")
-def deployment_regression(application_id: int, payload: RegressionRequest,
-                          x_webhook_token: str = Header(default=""), db: Session = Depends(get_db)):
-    if not WEBHOOK_TOKEN or x_webhook_token != WEBHOOK_TOKEN:
-        raise HTTPException(401, "Invalid deployment webhook token")
+def deployment_regression(application_id: int, payload: RegressionRequest, db: Session = Depends(get_db)):
     app = db.query(models.Application).filter(models.Application.id == application_id,
                                                models.Application.enabled == True).first()
     if not app:
