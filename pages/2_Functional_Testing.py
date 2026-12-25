@@ -78,7 +78,20 @@ with tabs[0]:
     st.subheader("Configured test cases")
     st.write(f"**Suite:** {suite['name']}  |  **Module:** {suite['module_name']}")
     if cases:
-        st.dataframe(pd.DataFrame(cases),use_container_width=True,hide_index=True)
+        # Keep nested step configurations readable and Arrow-compatible.
+        display_cases = [
+            {
+                "ID": case.get("id"),
+                "Test case": case.get("name"),
+                "Type": case.get("check_type"),
+                "Source": case.get("source_type"),
+                "Critical": case.get("critical"),
+                "Enabled": case.get("enabled"),
+                "Steps": __import__("json").dumps(case.get("steps", []), ensure_ascii=False)
+            }
+            for case in cases
+        ]
+        st.dataframe(pd.DataFrame(display_cases),use_container_width=True,hide_index=True)
     else: st.info("No test cases have been created.")
 with tabs[1]:
     st.subheader("Execute Saurabh Pvt Ltd sanity tests")
