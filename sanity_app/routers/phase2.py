@@ -118,3 +118,20 @@ def delete_application_testing_data(application_id:int, x:DeleteApplicationDataI
         db.rollback()
         raise HTTPException(500,'Deletion failed; transaction rolled back.')
     return {'status':'deleted','application_id':application_id,'application_name':application_name,'deleted_records':counts,'governance_records_preserved':True}
+
+@router.delete('/cases/{case_id}')
+def delete_case(case_id:int,db:Session=Depends(get_db)):
+    """Delete a single test case and its step/result rows while retaining run history."""
+    case=db.query(models.TestCase).filter_by(id=case_id).first()
+    if not case:
+        raise HTTPException(404,'Test case not found')
+    case_id_value=case.id
+    try:
+        db.query(models.TestResult).filter_by(test_case_id=case_id_value).delete(synchronize_session=False)
+        db.query(models.TestStep).filter_by(test_case_id=case_id_value).delete(synchronize_session=False)
+        db.delete(case)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(500,'Test case deletion failed; transaction rolled back.')
+    return {'status':'deleted','id':case_id_value}
