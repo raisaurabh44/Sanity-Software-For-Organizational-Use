@@ -66,7 +66,8 @@ cases = get(f"/phase2/cases?suite_id={suite['id']}")
 tabs = st.tabs(["Create Test Case", "Test Cases", "Run Tests & Results", "Execution History"])
 
 with tabs[0]:
-    st.subheader("Create a new API test case")
+    st.subheader("Enter test details, save, and run automatically")
+    st.caption("When you submit this form, the test case is saved, every enabled test case across the application is executed, and the result is recorded before opening the Results page.")
     with st.form("create_api_case", clear_on_submit=True):
         case_name = st.text_input("Test case name", placeholder="Verify external API returns post")
         endpoint = st.text_input("Full API URL", value="https://jsonplaceholder.typicode.com/posts/1")
@@ -74,11 +75,12 @@ with tabs[0]:
         expected_status = st.number_input("Expected HTTP status", min_value=100, max_value=599, value=200)
         critical = st.checkbox("Critical test (failure can cause NO-GO)", value=True)
         enabled = st.checkbox("Enable this test case", value=True)
+        build = st.text_input("Build / release version", "manual-test-1.0")
         with st.expander("Optional request settings"):
             headers_text = st.text_area("Request headers (JSON)", value="{}", height=90)
             body_text = st.text_area("JSON request body (optional)", value="", height=110)
-        create = st.form_submit_button("Save Test Case", type="primary")
-    if create:
+        create_and_run = st.form_submit_button("Save Details & Run All Tests", type="primary")
+    if create_and_run:
         try:
             if not case_name.strip(): raise ValueError("Enter a test case name.")
             if not endpoint.strip().startswith(("https://", "http://")): raise ValueError("Enter a full URL beginning with http:// or https://.")
@@ -87,11 +89,20 @@ with tabs[0]:
             body = json.loads(body_text) if body_text.strip() else None
             steps = [{"action":"api_request","configuration":{"method":method,"url":endpoint.strip(),"headers":headers,"json":body}},
                      {"action":"assert_status","configuration":{"expected":int(expected_status)}}]
-            saved = post("/phase2/cases", {"suite_id":suite["id"],"name":case_name.strip(),"check_type":"API",
-                "source_type":"VISUAL","critical":critical,"enabled":enabled,"steps":steps})
-            st.success(f"Test case saved successfully. Test Case ID: {saved['id']}")
-            st.rerun()
-        except Exception as exc: st.error(f"Could not save test case: {exc}")
+            with st.spinner("Saving test case and executing all enabled application tests..."):
+                saved = post("/phase2/cases", {"suite_id":suite["id"],"name":case_name.strip(),"check_type":"API",
+                    "source_type":"VISUAL","critical":critical,"enabled":enabled,"steps":steps})
+                if enabled:
+                    report = post(f"/phase2/applications/{app['id']}/run", {"build_version":build})
+                    st.session_state["sanity_latest_app_report"] = report
+                    st.session_state["sanity_latest_app_report"]["new_test_case_id"] = saved["id"]
+                    st.session_state["sanity_latest_app_report"]["new_test_case_name"] = saved["name"]
+                    st.switch_page("pages/3_Test_Results.py")
+                else:
+                    st.warning(f"Test case #{saved['id']} was saved but is disabled, so no run was started.")
+                    st.rerun()
+        except Exception as exc:
+            st.error(f"Save or execution failed: {exc}")
 
 with tabs[1]:
     st.subheader("Your configured test cases")
