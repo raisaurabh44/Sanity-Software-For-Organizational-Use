@@ -41,19 +41,24 @@ def initialize_demo():
     return app,suite
 
 st.warning("This deployment currently has authentication disabled. Use demonstration data only.")
-if st.button("Initialize Saurabh Pvt Ltd test application and test cases",type="primary"):
-    try:
-        app,suite=initialize_demo()
-        st.session_state["saurabh_app_id"]=app["id"]
-        st.session_state["saurabh_suite_id"]=suite["id"]
-        st.success(f"Application and test suite are ready. Application ID: {app['id']} | Suite ID: {suite['id']}")
-        st.rerun()
-    except Exception as e: st.error(f"Initialization failed: {e}")
+try:
+    app,suite=initialize_demo()
+    st.session_state["saurabh_app_id"]=app["id"]
+    st.session_state["saurabh_suite_id"]=suite["id"]
+    st.caption(f"Demo application and test suite are initialized (Application #{app['id']}, Suite #{suite['id']}).")
+    prior_runs=[x for x in get("/runs") if x.get("application_id")==app["id"]]
+    if not prior_runs:
+        with st.spinner("Running the initial Saurabh Pvt Ltd frontend and backend checks..."):
+            first_report=post(f"/phase2/suites/{suite['id']}/run",{"build_version":"saurabh-demo-1.0.0"})
+            st.session_state["saurabh_latest_report"]=first_report
+except Exception as e:
+    st.error(f"Could not initialize or run the demonstration test pack: {e}")
+    st.stop()
 
 apps=get("/applications")
 matching=[x for x in apps if x["name"]=="Saurabh Pvt Ltd"]
 if not matching:
-    st.info("Initialize the Saurabh Pvt Ltd test application above to create the sample application, suite and test cases.")
+    st.error("Saurabh Pvt Ltd application could not be loaded.")
     st.stop()
 app=matching[0]
 st.markdown("---")
