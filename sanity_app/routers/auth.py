@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Header
 from sqlalchemy.orm import Session
 from ..database import get_db
 from .. import models
-from ..security import (ALL_ROLES, current_user, issue_token, verify_password, verify_totp, password_hash, new_totp_secret)
+from ..security import (ALL_ROLES, current_user, issue_token, verify_password, password_hash, new_totp_secret)
 
 router=APIRouter(prefix="/auth",tags=["Stage administrator access"])
 
@@ -12,8 +12,8 @@ router=APIRouter(prefix="/auth",tags=["Stage administrator access"])
 def login(payload: dict, db: Session=Depends(get_db)):
     username=str(payload.get('username','')).strip()
     user=db.query(models.GovernanceUser).filter_by(username=username,is_active=True).first()
-    if not user or not verify_password(str(payload.get('password','')),user.password_hash) or not verify_totp(user.totp_secret,str(payload.get('otp',''))):
-        raise HTTPException(401,'Invalid username, password or time-based authenticator code')
+    if not user or not verify_password(str(payload.get('password','')),user.password_hash):
+        raise HTTPException(401,'Invalid username or password')
     user.last_login_at=datetime.now(timezone.utc); db.commit()
     return {'access_token':issue_token(user),'token_type':'bearer','expires_in_seconds':900,'username':user.username,'role':user.role}
 
