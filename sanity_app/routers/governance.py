@@ -148,6 +148,55 @@ def close_obligation(case_id: int, obligation_id: int, payload: dict, db: Sessio
     audit(db, c.id, user.username, "LEGAL_OBLIGATION_CLOSED", o.stage_name, "OPEN", "CLOSED", payload.get("notes"), o.evidence_reference)
     db.commit(); return {"id":o.id,"status":o.status,"verified_by":o.verified_by}
 
+
+def validate_stage(c, stage_name):
+    """Read-only automatic checklist. Human attestations are never auto-approved."""
+    stage = next((s for s in c.stages if s.stage_name == stage_name), None)
+    if stage is None:
+        return {"stage_name": stage_name, "status": "FAIL", "checks": [{"check":"Stage record exists","status":"FAIL","detail":"Stage record is missing."}]}
+    checks = []
+    def add(name, ok, detail, pending=False):
+        checks.append({"check": name, "status": "PENDING" if pending else ("PASS" if ok else "FAIL"), "detail": detail})
+    add("Required case fields", all(str(x or "").strip() for x in [c.reference,c.subject,c.customer_name,c.originating_system,c.created_by]), "Reference, subject, customer, originating system and creator must be present.")
+    stage_obligations = [o for o in c.obligations if o.stage_name == stage_name and o.mandatory]
+    open_obligations = [o for o in stage_obligations if o.status != "CLOSED"]
+    add("Mandatory stage obligations", not open_obligations, f"{len(open_obligations)} mandatory obligation(s) remain open." if open_obligations else "All mandatory obligations for this stage are closed.")
+    prior_ok, prior_detail = stage_gate(c, stage_name)
+    add("Preceding-stage gate", prior_ok, prior_detail)
+    if stage_name == "USER_CUSTOMER":
+        add("Submission description", bool((c.description or "").strip()), "Business purpose/description is required.")
+    elif stage_name == "ORIGINATING_SYSTEM":
+        add("Source-system details", bool((c.originating_system or "").strip()), "Originating system is recorded; source record reconciliation still requires owner verification.", pending=True)
+    elif stage_name == "RULE_ENGINE":
+        decision = (stage.decision or "").upper()
+        add("Rule evaluation", decision in {"APPROVED","CONDITIONAL_APPROVAL"}, f"Recorded rule-engine decision: {decision or 'not evaluated'}.", pending=not decision)
+    elif stage_name == "MANAGEMENT_SYSTEM":
+        add("Management rationale", bool((stage.notes or "").strip()), "Management decision rationale is required.", pending=not bool((stage.notes or "").strip()))
+        add("Management owner", bool((stage.assigned_to or "").strip()), "A responsible management owner must be assigned.", pending=not bool((stage.assigned_to or "").strip()))
+    elif stage_name == "INTERNAL_RISK_AUDIT":
+        add("Risk audit evidence", bool((stage.evidence_reference or "").strip()), "Risk assessment and mitigation evidence reference is required.", pending=not bool((stage.evidence_reference or "").strip()))
+        add("Risk audit findings", bool((stage.notes or "").strip()), "Record risk rating, control findings and mitigation decision.", pending=not bool((stage.notes or "").strip()))
+    elif stage_name == "EXTERNAL_INSPECTOR_AUDITOR":
+        add("Independent auditor evidence", bool((stage.evidence_reference or "").strip()), "Independent report reference is required.", pending=not bool((stage.evidence_reference or "").strip()))
+        add("Auditor findings", bool((stage.notes or "").strip()), "Record auditor identity, scope and findings.", pending=not bool((stage.notes or "").strip()))
+    elif stage_name == "LEGAL_OBLIGATION_CLOSURE":
+        all_open = [o for o in c.obligations if o.mandatory and o.status != "CLOSED"]
+        add("All mandatory obligations closed", not all_open, f"{len(all_open)} mandatory obligation(s) remain open.")
+        add("Final compliance evidence", bool((stage.evidence_reference or "").strip()), "Final compliance report/evidence reference is required.", pending=not bool((stage.evidence_reference or "").strip()))
+    statuses = {x["status"] for x in checks}
+    result = "FAIL" if "FAIL" in statuses else ("PENDING" if "PENDING" in statuses else "PASS")
+    return {"stage_name": stage_name, "status": result, "checks": checks,
+            "human_approval_required": stage_name in {"MANAGEMENT_SYSTEM","INTERNAL_RISK_AUDIT","EXTERNAL_INSPECTOR_AUDITOR","LEGAL_OBLIGATION_CLOSURE"},
+            "stage_status": stage.status, "note": "PASS means automated checks passed only; it does not itself approve the stage."}
+
+@router.get("/cases/{case_id}/validation")
+def validate_case(case_id: int, db: Session = Depends(get_db)):
+    c = get_case(db, case_id)
+    results = [validate_stage(c, name) for name in STAGES]
+    return {"case_id": c.id, "reference": c.reference, "stages": results,
+            "overall_validation": "FAIL" if any(x["status"] == "FAIL" for x in results) else ("PENDING" if any(x["status"] == "PENDING" for x in results) else "PASS"),
+            "automatic_only": True}
+
 @router.get("/cases/{case_id}/report")
 def report(case_id: int, db: Session = Depends(get_db)):
     c = get_case(db, case_id)
