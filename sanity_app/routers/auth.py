@@ -84,3 +84,29 @@ def bootstrap_super_admin(
         'provisioning_uri': f'otpauth://totp/Sanity%20Software:{username}?secret={secret}&issuer=Sanity%20Software&algorithm=SHA1&digits=6&period=30',
         'warning': 'Save this secret securely. It is displayed only once. Remove BOOTSTRAP_ADMIN_SECRET from Render immediately after creation.',
     }
+
+
+@router.post('/rotate-bootstrap-totp')
+def rotate_bootstrap_totp(
+    payload: dict,
+    x_bootstrap_secret: str = Header(default=''),
+    db: Session = Depends(get_db),
+):
+    """Replace the first admin's exposed TOTP seed using the private bootstrap secret."""
+    configured_secret = os.getenv('BOOTSTRAP_ADMIN_SECRET', '')
+    if len(configured_secret) < 32 or not hmac.compare_digest(x_bootstrap_secret, configured_secret):
+        raise HTTPException(404, 'Not found')
+    username = str(payload.get('username', '')).strip()
+    user = db.query(models.GovernanceUser).filter_by(username=username, role='SUPER_ADMIN', is_active=True).first()
+    if not user:
+        raise HTTPException(404, 'Active SUPER_ADMIN not found')
+    secret = new_totp_secret()
+    user.totp_secret = secret
+    db.commit()
+    return {
+        'username': user.username,
+        'role': 'SUPER_ADMIN',
+        'totp_secret': secret,
+        'provisioning_uri': f'otpauth://totp/Sanity%20Software:{user.username}?secret={secret}&issuer=Sanity%20Software&algorithm=SHA1&digits=6&period=30',
+        'warning': 'Save this replacement secret securely. Remove BOOTSTRAP_ADMIN_SECRET from Render immediately after use.',
+    }
