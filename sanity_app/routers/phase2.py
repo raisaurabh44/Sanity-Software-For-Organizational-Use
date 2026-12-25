@@ -105,11 +105,13 @@ def delete_application_testing_data(application_id:int, x:DeleteApplicationDataI
             counts['test_results_for_cases']=db.query(models.TestResult).filter(models.TestResult.test_case_id.in_(case_ids)).delete(synchronize_session=False)
             counts['test_steps']=db.query(models.TestStep).filter(models.TestStep.test_case_id.in_(case_ids)).delete(synchronize_session=False)
             counts['test_cases']=db.query(models.TestCase).filter(models.TestCase.id.in_(case_ids)).delete(synchronize_session=False)
+        generation_query=db.query(models.TestGeneration).filter(models.TestGeneration.application_id==application_id)
         if suite_ids:
-            counts['test_generations']=db.query(models.TestGeneration).filter(
-                (models.TestGeneration.application_id==application_id) |
-                (models.TestGeneration.suite_id.in_(suite_ids))
-            ).delete(synchronize_session=False)
+            generation_query=generation_query.union(
+                db.query(models.TestGeneration).filter(models.TestGeneration.suite_id.in_(suite_ids))
+            )
+        counts['test_generations']=generation_query.delete(synchronize_session=False)
+        if suite_ids:
             counts['test_suites']=db.query(models.TestSuite).filter(models.TestSuite.id.in_(suite_ids)).delete(synchronize_session=False)
         counts['build_comparisons']=db.query(models.BuildComparison).filter_by(application_id=application_id).delete(synchronize_session=False)
         counts['test_runs']=db.query(models.TestRun).filter_by(application_id=application_id).delete(synchronize_session=False)
