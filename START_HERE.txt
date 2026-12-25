@@ -1,0 +1,32 @@
+SANITY SOFTWARE FOR ORGANIZATIONAL USE
+======================================
+
+1) Read:
+   - Sanity_Software_01_Workflow_Schema.pdf
+   - Sanity_Software_02_VS_Code_Installation_Guide.pdf
+   - README.md
+   - ORGANIZATIONAL_USE_MASTER_GUIDE.md
+
+2) Open this folder (sanity_go_nogo_phase1) in VS Code.
+
+3) Create .env from .env.example and set a strong AUTH_TOKEN_SECRET.
+
+4) Create first admin:
+   python scripts/bootstrap_super_admin.py
+
+5) Run API:
+   uvicorn sanity_app.main:app --reload
+
+6) Run governance dashboard in a second terminal:
+   streamlit run dashboard_governance.py
+
+7) Run tests and generate report:
+   python -m pytest -q
+   python scripts/run_full_test_report.py
+
+8) Password file:
+   password_file/ADMIN_PASSWORDS_TEMPLATE.csv
+   This is a blank safe register. Do NOT store actual passwords or TOTP secrets in it.
+   Use your organisation's approved password manager.
+
+No live passwords or authenticator secrets are shipped in this ZIP.

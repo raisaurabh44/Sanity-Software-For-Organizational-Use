@@ -1,0 +1,30 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+*.db
+artifacts/
+.pytest_cache/
+
+# Security and private credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+password_file/*_REAL*
+password_file/*_LIVE*
+
+# Local databases and generated files
+*.db
+*.sqlite
+*.sqlite3
+artifacts/
+.pytest_cache/
+__pycache__/
+.venv/
+venv/

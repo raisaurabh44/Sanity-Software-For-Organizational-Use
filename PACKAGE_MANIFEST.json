@@ -1,0 +1,16 @@
+{
+  "package_name": "Sanity Software For Organizational Use",
+  "assembled_on": "2026-12-25T16:00:45",
+  "source_package": "sanity_go_nogo_governance_stage_admin_security.zip",
+  "contains": [
+    "Phase 2 functional UI/API testing platform",
+    "Phase 3 regression, deterministic OpenAPI generation and build comparison",
+    "Seven-stage governance workflow and stage-scoped administrator authentication",
+    "SQL schemas and migration scripts",
+    "Automated pytest suite and report-generation script",
+    "Existing timestamped and latest Markdown/JSON test outputs",
+    "Two PDF guides",
+    "Safe blank administrator password/access register template"
+  ],
+  "credential_policy": "No working password, TOTP seed, token secret or recovery code is included. Provision credentials on first run and store secrets in an approved password manager."
+}

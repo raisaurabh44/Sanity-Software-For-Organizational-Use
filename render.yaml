@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: sanity-software-api
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_TOKEN_SECRET
+        generateValue: true
+      - key: WEBHOOK_TOKEN
+        generateValue: true
+      - key: ARTIFACT_DIR
+        value: /tmp/sanity-artifacts
