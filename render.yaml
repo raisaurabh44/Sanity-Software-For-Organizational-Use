@@ -2,7 +2,7 @@ services:
   - type: web
     name: sanity-software-api
     runtime: docker
-    plan: starter
+    plan: free
     region: singapore
     dockerfilePath: ./Dockerfile
     dockerContext: .
@@ -10,7 +10,9 @@ services:
     autoDeploy: false
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: sanity-software-test-db
+          property: connectionString
       - key: AUTH_TOKEN_SECRET
         generateValue: true
       - key: WEBHOOK_TOKEN
