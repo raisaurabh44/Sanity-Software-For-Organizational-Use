@@ -10,7 +10,7 @@ router = APIRouter(prefix="/governance", tags=["Governance workflow"])
 ROLE = {
     "USER_CUSTOMER": "User / Customer",
     "ORIGINATING_SYSTEM": "Originating System Owner",
-    "RULE_ENGINE": "Rule Engine / BRF Rule Owner",
+    "RULE_ENGINE": "Saurabh Pvt Ltd Rule Engine Administrator",
     "MANAGEMENT_SYSTEM": "Management Approver",
     "INTERNAL_RISK_AUDIT": "Internal Risk Audit",
     "EXTERNAL_INSPECTOR_AUDITOR": "External Inspector / Auditor",
