@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: sanity_software
       POSTGRES_USER: sanity_user
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-local-password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before starting Docker}
     volumes:
       - sanity_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
     container_name: sanity-api
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql+psycopg://sanity_user:${POSTGRES_PASSWORD:-change-this-local-password}@database:5432/sanity_software
+      DATABASE_URL: postgresql+psycopg://sanity_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before starting Docker}@database:5432/sanity_software
       ARTIFACT_DIR: /app/artifacts
     ports:
       - "127.0.0.1:8000:8000"
