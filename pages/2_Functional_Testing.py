@@ -156,10 +156,17 @@ with tabs[3]:
     if st.button("Permanently Delete Testing Data",type="primary",disabled=(confirmation!=expected)):
         try:
             response=requests.delete(API+f"/phase2/applications/{app['id']}/testing-data",json={"confirmation":confirmation},timeout=60)
+            try:
+                payload=response.json()
+            except ValueError:
+                payload=None
             if response.status_code>=400:
-                st.error(f"Deletion not completed: {response.json().get('detail',response.text)}")
+                detail=(payload or {}).get("detail") if isinstance(payload,dict) else None
+                st.error(f"Deletion not completed (HTTP {response.status_code}): {detail or response.text[:1000] or 'The server returned an empty response.'}")
+            elif not isinstance(payload,dict):
+                st.error(f"Unexpected server response (HTTP {response.status_code}): {response.text[:1000] or 'The server returned an empty response.'}")
             else:
-                result=response.json()
+                result=payload
                 st.success("Functional Testing data deleted successfully.")
                 st.json(result)
                 st.session_state.pop("saurabh_latest_report",None)
