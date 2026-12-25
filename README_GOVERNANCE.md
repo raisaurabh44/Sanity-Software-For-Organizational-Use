@@ -19,4 +19,4 @@
 See `/docs` after starting `uvicorn sanity_app.main:app --reload`.
 
 ## Important integration notes
-The BRF evaluator is a generic configurable rules adapter, not a live Laxium BRF connector. Connect only after receiving the authorised vendor API contract and credentials. This module is a workflow/evidence register, not a legal opinion, regulator certification, or tamper-proof e-signature platform. Configure the legal obligation register with qualified compliance/legal owners for each jurisdiction.
+The Saurabh Pvt Ltd rules evaluator is a generic configurable business-rules module. External rule-system integrations are not included. This module is a workflow/evidence register, not a legal opinion, regulator certification, or tamper-proof e-signature platform. Configure the legal obligation register with qualified compliance/legal owners for each jurisdiction.
