@@ -1,17 +1,15 @@
-"""Password authentication + signed short-lived bearer sessions."""
+"""Authentication utilities retained for a future frontend login implementation.
+WARNING: API routes currently run in public, unauthenticated mode.
+"""
 import base64, hashlib, hmac, json, os, secrets, struct, time
 from datetime import datetime, timezone
-from fastapi import Depends, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.orm import Session
-from .database import get_db
+from types import SimpleNamespace
+from fastapi import HTTPException
 from . import models
 
 TOKEN_SECRET = os.getenv("AUTH_TOKEN_SECRET", "")
 if len(TOKEN_SECRET) < 32:
-    # Refuse production startup/login until operator supplies a strong secret.
     TOKEN_SECRET = ""
-BEARER = HTTPBearer(auto_error=False)
 ROLE_BY_STAGE = {
  "USER_CUSTOMER":"USER_CUSTOMER_ADMIN", "ORIGINATING_SYSTEM":"ORIGINATING_SYSTEM_ADMIN",
  "RULE_ENGINE":"RULE_ENGINE_ADMIN", "MANAGEMENT_SYSTEM":"MANAGEMENT_SYSTEM_ADMIN",
@@ -56,19 +54,10 @@ def issue_token(user: models.GovernanceUser) -> str:
     sig=_b64(hmac.new(TOKEN_SECRET.encode(),body.encode(),hashlib.sha256).digest())
     return body+'.'+sig
 
-def current_user(creds: HTTPAuthorizationCredentials|None=Depends(BEARER), db: Session=Depends(get_db)):
-    if not creds: raise HTTPException(401,"Sign in with username and password")
-    try:
-        body,sig=creds.credentials.split('.',1)
-        expected=_b64(hmac.new(TOKEN_SECRET.encode(),body.encode(),hashlib.sha256).digest())
-        if not TOKEN_SECRET or not hmac.compare_digest(sig,expected): raise ValueError()
-        payload=json.loads(base64.urlsafe_b64decode(body+'='*((4-len(body)%4)%4)))
-        if int(payload['exp']) < int(time.time()): raise ValueError()
-        user=db.query(models.GovernanceUser).filter_by(username=payload['sub'],is_active=True).first()
-        if not user or user.role != payload['role']: raise ValueError()
-        return user
-    except Exception: raise HTTPException(401,"Invalid or expired session. Sign in again.")
+def current_user():
+    """Public mode: supply a synthetic SUPER_ADMIN identity; no login/token required."""
+    return SimpleNamespace(username="public_api_user", role="SUPER_ADMIN", is_active=True)
 
-def require_stage_admin(stage_name: str, user: models.GovernanceUser):
+def require_stage_admin(stage_name: str, user):
     if user.role != 'SUPER_ADMIN' and user.role != ROLE_BY_STAGE.get(stage_name):
         raise HTTPException(403, f"{user.role} is not authorised for {stage_name}. Use the assigned stage administrator account.")
