@@ -81,7 +81,8 @@ def delete_application_testing_data(application_id:int, x:DeleteApplicationDataI
     app=db.query(models.Application).filter_by(id=application_id).first()
     if not app:
         raise HTTPException(404,'Application not found')
-    if x.confirmation != f"DELETE TEST DATA FOR {app.name}":
+    application_name=app.name  # Preserve before deleting; SQLAlchemy expires ORM objects on commit.
+    if x.confirmation != f"DELETE TEST DATA FOR {application_name}":
         raise HTTPException(400,'Confirmation text does not match')
 
     # Preserve governance cases and their application links. If any exist, refuse deletion.
@@ -116,4 +117,4 @@ def delete_application_testing_data(application_id:int, x:DeleteApplicationDataI
     except Exception:
         db.rollback()
         raise HTTPException(500,'Deletion failed; transaction rolled back.')
-    return {'status':'deleted','application_id':application_id,'application_name':app.name,'deleted_records':counts,'governance_records_preserved':True}
+    return {'status':'deleted','application_id':application_id,'application_name':application_name,'deleted_records':counts,'governance_records_preserved':True}
